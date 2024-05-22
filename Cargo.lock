@@ -824,7 +824,6 @@ name = "walter_db"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "deadpool",
  "deadpool-postgres",
  "futures-channel",
  "futures-util",
