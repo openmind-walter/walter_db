@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use deadpool_postgres::{GenericClient, Pool};
 use serde_json::{json, Map, Value};
 use std::result::Result;
@@ -19,6 +20,10 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                 "text" => json!(row.get::<_, &str>(column_name)),
                 "bool" => json!(row.get::<_, bool>(column_name)),
                 "json" | "jsonb" => json!(row.get::<_, Value>(column_name)),
+                "timestamptz" => {
+                    let ts: DateTime<Utc> = row.get(column_name);
+                    json!(ts.to_rfc3339())
+                }
                 _ => json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default()), // Fallback to string representation
             };
 
