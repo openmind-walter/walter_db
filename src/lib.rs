@@ -1,7 +1,9 @@
 use chrono::{DateTime, NaiveDateTime, Utc};
 use deadpool_postgres::{GenericClient, Pool};
+use rust_decimal::Decimal;
 use serde_json::{json, Map, Value};
 use std::result::Result;
+use std::str::FromStr;
 
 use tokio_postgres::Row;
 async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
@@ -12,13 +14,14 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
 
         for column in row.columns() {
             let column_name = column.name();
+            // println!("{}:{}", column_name, column.type_().name());
             let value: Value = match column.type_().name() {
-                "numeric" => json!(row.get::<_, i32>(column_name)),
                 "int4" => json!(row.get::<_, i32>(column_name)),
                 "int8" => json!(row.get::<_, i64>(column_name)),
                 "float4" => json!(row.get::<_, f32>(column_name)),
+                "numeric" => json!(row.get::<_, Decimal>(column_name)),
                 "float8" => json!(row.get::<_, f64>(column_name)),
-                "text" => json!(row.get::<_, &str>(column_name)),
+                "text" | "varchar" => json!(row.get::<_, &str>(column_name)),
                 "bool" => json!(row.get::<_, bool>(column_name)),
                 "json" | "jsonb" => json!(row.get::<_, Value>(column_name)),
                 "timestamp" => {
@@ -29,7 +32,14 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                     let ts: DateTime<Utc> = row.get(column_name);
                     json!(ts.to_rfc3339())
                 }
-                _ => json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default()), // Fallback to string representation
+                _ => {
+                    println!(
+                        "using default for datatype {}:{}",
+                        column_name,
+                        column.type_().name()
+                    );
+                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
+                }
             };
 
             json_row.insert(column_name.to_string().to_ascii_uppercase(), value);
