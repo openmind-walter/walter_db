@@ -13,6 +13,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
         for column in row.columns() {
             let column_name = column.name();
             let value: Value = match column.type_().name() {
+                "numeric" => json!(row.get::<_, i32>(column_name)),
                 "int4" => json!(row.get::<_, i32>(column_name)),
                 "int8" => json!(row.get::<_, i64>(column_name)),
                 "float4" => json!(row.get::<_, f32>(column_name)),
