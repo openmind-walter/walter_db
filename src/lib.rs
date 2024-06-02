@@ -14,23 +14,30 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
 
         for column in row.columns() {
             let column_name = column.name();
-            // println!("{}:{}", column_name, column.type_().name());
             let value: Value = match column.type_().name() {
-                "int4" => json!(row.get::<_, i32>(column_name)),
-                "int8" => json!(row.get::<_, i64>(column_name)),
-                "float4" => json!(row.get::<_, f32>(column_name)),
-                "numeric" => json!(row.get::<_, Decimal>(column_name)),
-                "float8" => json!(row.get::<_, f64>(column_name)),
-                "text" | "varchar" => json!(row.get::<_, &str>(column_name)),
-                "bool" => json!(row.get::<_, bool>(column_name)),
-                "json" | "jsonb" => json!(row.get::<_, Value>(column_name)),
+                "int4" => json!(row.get::<_, Option<i32>>(column_name).unwrap_or_default()),
+                "int8" => json!(row.get::<_, Option<i64>>(column_name).unwrap_or_default()),
+                "float4" => json!(row.get::<_, Option<f32>>(column_name).unwrap_or_default()),
+                "numeric" => json!(row
+                    .get::<_, Option<Decimal>>(column_name)
+                    .unwrap_or_default()),
+                "float8" => json!(row.get::<_, Option<f64>>(column_name).unwrap_or_default()),
+                "text" | "varchar" => {
+                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or("None"))
+                }
+                "bool" => json!(row.get::<_, Option<bool>>(column_name).unwrap_or_default()),
+                "json" | "jsonb" => {
+                    json!(row.get::<_, Option<Value>>(column_name).unwrap_or_default())
+                }
                 "timestamp" => {
-                    let ts: NaiveDateTime = row.get(column_name);
-                    json!(ts.format("%Y-%m-%dT%H:%M:%S").to_string())
+                    let ts: Option<NaiveDateTime> = row.get(column_name);
+                    json!(ts
+                        .map(|t| t.format("%Y-%m-%dT%H:%M:%S").to_string())
+                        .unwrap_or_default())
                 }
                 "timestamptz" => {
-                    let ts: DateTime<Utc> = row.get(column_name);
-                    json!(ts.to_rfc3339())
+                    let ts: Option<DateTime<Utc>> = row.get(column_name);
+                    json!(ts.map(|t| t.to_rfc3339()).unwrap_or_default())
                 }
                 _ => {
                     println!(
@@ -38,9 +45,36 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                         column_name,
                         column.type_().name()
                     );
-                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
+                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or("None"))
                 }
             };
+
+            // let value: Value = match column.type_().name() {
+            //     "int4" => json!(row.get::<_, i32>(column_name)),
+            //     "int8" => json!(row.get::<_, i64>(column_name)),
+            //     "float4" => json!(row.get::<_, f32>(column_name)),
+            //     "numeric" => json!(row.get::<_, Decimal>(column_name)),
+            //     "float8" => json!(row.get::<_, f64>(column_name)),
+            //     "text" | "varchar" => json!(row.get::<_, &str>(column_name)),
+            //     "bool" => json!(row.get::<_, bool>(column_name)),
+            //     "json" | "jsonb" => json!(row.get::<_, Value>(column_name)),
+            //     "timestamp" => {
+            //         let ts: NaiveDateTime = row.get(column_name);
+            //         json!(ts.format("%Y-%m-%dT%H:%M:%S").to_string())
+            //     }
+            //     "timestamptz" => {
+            //         let ts: DateTime<Utc> = row.get(column_name);
+            //         json!(ts.to_rfc3339())
+            //     }
+            //     _ => {
+            //         println!(
+            //             "using default for datatype {}:{}",
+            //             column_name,
+            //             column.type_().name()
+            //         );
+            //         json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
+            //     }
+            // };
 
             json_row.insert(column_name.to_string().to_ascii_uppercase(), value);
         }
