@@ -23,7 +23,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                     .unwrap_or_default()),
                 "float8" => json!(row.get::<_, Option<f64>>(column_name).unwrap_or_default()),
                 "text" | "varchar" => {
-                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or("None"))
+                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
                 }
                 "bool" => json!(row.get::<_, Option<bool>>(column_name).unwrap_or_default()),
                 "json" | "jsonb" => {
@@ -45,7 +45,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                         column_name,
                         column.type_().name()
                     );
-                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or("None"))
+                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
                 }
             };
 
