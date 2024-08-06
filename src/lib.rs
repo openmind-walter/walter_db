@@ -3,8 +3,6 @@ use deadpool_postgres::{GenericClient, Pool};
 use rust_decimal::Decimal;
 use serde_json::{json, Map, Value};
 use std::result::Result;
-use std::str::FromStr;
-
 use tokio_postgres::Row;
 async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
     let mut results = Vec::new();
@@ -15,6 +13,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
         for column in row.columns() {
             let column_name = column.name();
             let value: Value = match column.type_().name() {
+                "int2" => json!(row.get::<_, Option<i16>>(column_name).unwrap_or_default()),
                 "int4" => json!(row.get::<_, Option<i32>>(column_name).unwrap_or_default()),
                 "int8" => json!(row.get::<_, Option<i64>>(column_name).unwrap_or_default()),
                 "float4" => json!(row.get::<_, Option<f32>>(column_name).unwrap_or_default()),
@@ -23,7 +22,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                     .unwrap_or_default()),
                 "float8" => json!(row.get::<_, Option<f64>>(column_name).unwrap_or_default()),
                 "text" | "varchar" => {
-                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
+                    json!(row.get::<_, Option<&str>>(&column_name).unwrap_or_default())
                 }
                 "bool" => json!(row.get::<_, Option<bool>>(column_name).unwrap_or_default()),
                 "json" | "jsonb" => {
@@ -45,7 +44,7 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                         column_name,
                         column.type_().name()
                     );
-                    json!(row.get::<_, Option<&str>>(column_name).unwrap_or_default())
+                    json!(row.get::<_, Option<&str>>(&column_name).unwrap_or_default())
                 }
             };
 
