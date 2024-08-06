@@ -40,11 +40,14 @@ async fn convert_rows_to_json(rows: Vec<Row>) -> Vec<Value> {
                 }
                 _ => {
                     println!(
-                        "using default for datatype {}:{}",
+                        "using default for datatype {}:{} {}",
                         column_name,
+                        column.type_(),
                         column.type_().name()
                     );
-                    json!(row.get::<_, Option<&str>>(&column_name).unwrap_or_default())
+                    json!(row
+                        .get::<_, Option<String>>(column_name)
+                        .unwrap_or_default())
                 }
             };
 
